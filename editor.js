@@ -111,7 +111,8 @@
     const n = applyPatches(P), m = Object.keys(missing).length;
     const where = GH ? 'kho GitHub' : SERVER ? 'thư mục BanSua của dự án' : 'bộ nhớ trình duyệt này';
     if (n || m) say(`Đã áp lại ${n} đoạn bạn sửa (lưu trong ${where})` + (m ? ` – ⚠ ${m} đoạn chưa khớp bản mới, bấm nút cam để xem` : ''));
-    else say(SERVER ? 'Phần sửa sẽ tự lưu vào thư mục BanSua của dự án' : 'Đang mở trực tiếp file: phần sửa lưu trong trình duyệt. Mở qua MoTrangTraCuu.bat để lưu vào thư mục dự án.');
+    else say(GH ? (ghToken() ? 'Phần sửa sẽ tự lưu lên kho GitHub' : 'Bấm "🔑 Kết nối GitHub để lưu" để phần sửa được lưu lên kho GitHub')
+      : SERVER ? 'Phần sửa sẽ tự lưu vào thư mục BanSua của dự án' : 'Đang mở trực tiếp file: phần sửa lưu trong trình duyệt. Mở qua MoTrangTraCuu.bat để lưu vào thư mục dự án.');
     showConflicts();
     if (typeof labelRed === 'function') labelRed();
   });
