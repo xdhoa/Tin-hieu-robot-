@@ -29,6 +29,55 @@
     });
     return n;
   }
+  // ===== Tự gắn liên kết cho trích dẫn BẠN TỰ GÕ (chữ xanh) =====
+  // Liên kết trích dẫn được tạo lúc Claude dựng trang; trích dẫn bạn gõ thêm trên trang thì được nhận diện ở đây:
+  // dạng "Tác giả et al., 2026" / "A & B, 2024" trong ngoặc, hoặc "Tác giả et al. (2026)" / "A và B (2024)" trong câu.
+  // Nguồn khớp theo danh sách tài liệu của bài; đoạn tô vàng lấy từ lần trích dẫn gần nghĩa nhất của cùng nguồn.
+  const CITES = (() => {
+    const M = window.META; if (!M) return null;
+    const L = [];
+    Object.entries(M.src).forEach(([sid, m]) => {
+      const c = (m.cite || '').replace(/‐/g, '-'), mm = c.match(/^(.*), (\d{4}[a-z]?|k\.n\.)$/);
+      L.push([c, sid]);
+      if (mm) { L.push([`${mm[1]} (${mm[2]})`, sid]); if (mm[1].includes(' & ')) L.push([`${mm[1].replace(' & ', ' và ')} (${mm[2]})`, sid]); }
+    });
+    L.sort((a, b) => b[0].length - a[0].length);
+    const re = new RegExp(L.map(([t]) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    return { re, map: Object.fromEntries(L) };
+  })();
+  const words = (t) => new Set((t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
+  function bestOcc(sid, text) {
+    const W = words(text); let best = null, bs = -1;
+    Object.entries(window.META.occ).forEach(([id, o]) => {
+      if (o.src !== sid) return;
+      let s = 0; words(o.sentence).forEach((w) => { if (W.has(w)) s++; });
+      if (s > bs) { bs = s; best = id; }
+    });
+    return best;
+  }
+  function autoLink(root) {
+    if (!CITES) return 0;
+    let n = 0;
+    (root || page).querySelectorAll('.ue').forEach((ue) => {
+      const tw = document.createTreeWalker(ue, NodeFilter.SHOW_TEXT), nodes = [];
+      while (tw.nextNode()) if (!tw.currentNode.parentElement.closest('a, s, .rm')) nodes.push(tw.currentNode);
+      nodes.forEach((tn) => {
+        const t = tn.nodeValue; CITES.re.lastIndex = 0;
+        if (!CITES.re.test(t)) return;
+        const ctx = (ue.closest('[data-k]') || ue).textContent, frag = document.createDocumentFragment();
+        let last = 0; CITES.re.lastIndex = 0; let m;
+        while ((m = CITES.re.exec(t))) {
+          const sid = CITES.map[m[0]], oc = bestOcc(sid, ctx); if (!oc) continue;
+          frag.append(t.slice(last, m.index));
+          const a = document.createElement('a'); a.className = 'cite'; a.href = '#'; a.dataset.src = sid; a.dataset.occ = oc; a.textContent = m[0];
+          frag.append(a); last = m.index + m[0].length; n++;
+        }
+        if (!last) return;
+        frag.append(t.slice(last)); tn.replaceWith(frag);
+      });
+    });
+    return n;
+  }
   function collect() {
     const G = snapshot(), P = {};
     Object.keys(ORIGK).forEach((k) => { const g = G[k] || ''; if (g !== ORIGK[k]) P[k] = g; });
@@ -109,6 +158,7 @@
   const getOld = () => { try { return JSON.parse(localStorage.getItem(OLDKEY) || 'null'); } catch (e) { return null; } };
   const ready = loadPatches().then((P) => {
     const n = applyPatches(P), m = Object.keys(missing).length;
+    autoLink();
     const where = GH ? 'kho GitHub' : SERVER ? 'thư mục BanSua của dự án' : 'bộ nhớ trình duyệt này';
     if (n || m) say(`Đã áp lại ${n} đoạn bạn sửa (lưu trong ${where})` + (m ? ` – ⚠ ${m} đoạn chưa khớp bản mới, bấm nút cam để xem` : ''));
     else say(GH ? (ghToken() ? 'Phần sửa sẽ tự lưu lên kho GitHub' : 'Bấm "🔑 Kết nối GitHub để lưu" để phần sửa được lưu lên kho GitHub')
@@ -169,7 +219,7 @@
     ['bB', 'bI', 'bUndo'].forEach((id) => $(id).disabled = !on);
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
     if (on) { page.focus(); say('Đang sửa – thay đổi tự lưu. Ctrl + bấm trích dẫn để mở nguồn.'); }
-    else save();
+    else { if (autoLink()) say('Đã gắn liên kết cho trích dẫn bạn gõ thêm'); save(); }
   }
   async function save() {
     clearTimeout(timer);
