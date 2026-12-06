@@ -461,10 +461,10 @@ section[data-sec="cover"] p{text-indent:0}
 </aside>
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf.worker.min.js"></script>
-<script src="data/meta.js?v=202612061759"></script>
+<script src="data/meta.js?v=202612061855"></script>
 <script src="lib/docx.iife.js"></script>
-<script>window.ONLINE=true;window.BUILD="202612061759";</script>
-<script src="editor.js?v=202612061759"></script>
+<script>window.ONLINE=true;window.BUILD="202612061855";</script>
+<script src="editor.js?v=202612061855"></script>
 <script>
 (function(){
 const M = window.META, vh = document.getElementById('vh'), vb = document.getElementById('vb');
@@ -496,7 +496,10 @@ document.addEventListener('click', e => {
 });
 function header(sid, oc){
   const m = M.src[sid], o = M.occ[oc];
-  const link = m.doi ? `<a class="btn" target="_blank" rel="noopener" href="https://doi.org/${esc(m.doi)}">DOI ↗</a>` : (m.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(m.url)}">Nguồn ↗</a>` : '');
+  const ft = m.type !== 'pdf' && m.ft && m.ft.url ? `<a class="btn strong" target="_blank" rel="noopener" href="${esc(m.ft.url)}" title="${esc(m.ft.note||'')}">Đọc toàn văn ↗</a>` : '';
+  const link = ft + (m.doi ? `<a class="btn" target="_blank" rel="noopener" href="https://doi.org/${esc(m.doi)}">DOI ↗</a>` : (m.url ? `<a class="btn" target="_blank" rel="noopener" href="${esc(m.url)}">${m.type === 'pdf' ? 'Nguồn ↗' : 'Đọc toàn văn ↗'}</a>` : ''));
+  const ftNote = m.type === 'pdf' ? '' : m.ft && m.ft.url ? ` &nbsp;·&nbsp; Toàn văn: ${esc(m.ft.note||'')}${m.ft.ok ? '' : ' (nếu trang hỏi xác minh “không phải robot”, cứ bấm xác minh)'}`
+    : m.ft && m.ft.none ? ` &nbsp;·&nbsp; ${esc(m.ft.note)}` : '';
   const jumps = o.sel.map((i, k) => `<button class="strong" data-j="${i}">Đoạn ${k+1}</button>`).join('') +
                 (m.main||[]).filter(i => !o.sel.includes(i)).map((i, k) => `<button data-j="${i}">Kết quả chính ${k+1}</button>`).join('');
   const kind = m.type === 'pdf' ? 'Bản PDF gốc' : m.type === 'excerpt' ? 'Trích ngắn (bản online)' : 'Toàn văn dạng chữ (không lấy được bản PDF truy cập mở)';
@@ -504,7 +507,7 @@ function header(sid, oc){
     <div style="display:flex;gap:6px">${m.type === 'pdf' ? '<button id="zo" title="Thu nhỏ">−</button><button id="zi" title="Phóng to">+</button>' : ''}${link}<button id="close" title="Đóng">×</button></div></div>
     <div class="said"><b>Câu trong bài:</b> ${o.ctx && o.sentence.includes(o.ctx) ? esc(o.sentence).replace(esc(o.ctx), '<u>' + esc(o.ctx) + '</u>') : esc(o.sentence)}</div>
     <div class="jumps">${jumps || '<span class="legend">Không xác định được đoạn tương ứng – xem toàn văn.</span>'}</div>
-    <div class="legend"><span class="sw" style="background:#ffe14d"></span>đoạn liên quan đến câu trích dẫn &nbsp; <span class="sw" style="background:#fff3b0"></span>kết quả chính của nghiên cứu &nbsp;·&nbsp; ${kind}</div>`;
+    <div class="legend"><span class="sw" style="background:#ffe14d"></span>đoạn liên quan đến câu trích dẫn &nbsp; <span class="sw" style="background:#fff3b0"></span>kết quả chính của nghiên cứu &nbsp;·&nbsp; ${kind}${ftNote}</div>`;
   vh.querySelector('#close').onclick = () => { document.body.classList.remove('open'); state.sid = null; };
   const rezoom = f => { zoom = Math.max(0.6, Math.min(3, zoom * f)); const s = state.sid, o = state.occ; state.sid = null; open(s, o); };
   if (vh.querySelector('#zi')) { vh.querySelector('#zi').onclick = () => rezoom(1.25); vh.querySelector('#zo').onclick = () => rezoom(0.8); }
