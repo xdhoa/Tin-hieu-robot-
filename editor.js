@@ -55,6 +55,20 @@
     });
     return best;
   }
+  // Danh mục bảng / hình trên trang: lập lại từ chú thích hiện có (kể cả chú thích bạn đã sửa), bỏ chữ gạch ngang
+  function refreshLists() {
+    const lists = { bang: page.querySelector('.field[data-field="bang"]'), hinh: page.querySelector('.field[data-field="hinh"]') };
+    if (!lists.bang && !lists.hinh) return;
+    const items = { bang: [], hinh: [] };
+    page.querySelectorAll('section[data-sec="body"] p.cap').forEach((c, i) => {
+      const x = c.cloneNode(true); x.querySelectorAll('s.rm').forEach((s) => s.remove());
+      const txt = x.textContent.replace(/\s+/g, ' ').trim(); if (!txt) return;
+      if (!c.id) c.id = 'capx' + i;
+      const kind = /^Hình/i.test(txt) ? 'hinh' : /^Bảng/i.test(txt) ? 'bang' : null; if (!kind) return;
+      const a = document.createElement('a'); a.className = 'lof'; a.href = '#' + c.id; a.textContent = txt; items[kind].push(a);
+    });
+    Object.entries(lists).forEach(([k, el]) => { if (el && items[k].length) el.replaceChildren(...items[k]); });
+  }
   function autoLink(root) {
     if (!CITES) return 0;
     let n = 0;
@@ -158,7 +172,7 @@
   const getOld = () => { try { return JSON.parse(localStorage.getItem(OLDKEY) || 'null'); } catch (e) { return null; } };
   const ready = loadPatches().then((P) => {
     const n = applyPatches(P), m = Object.keys(missing).length;
-    autoLink();
+    autoLink(); refreshLists();
     const where = GH ? 'kho GitHub' : SERVER ? 'thư mục BanSua của dự án' : 'bộ nhớ trình duyệt này';
     if (n || m) say(`Đã áp lại ${n} đoạn bạn sửa (lưu trong ${where})` + (m ? ` – ⚠ ${m} đoạn chưa khớp bản mới, bấm nút cam để xem` : ''));
     else say(GH ? (ghToken() ? 'Phần sửa sẽ tự lưu lên kho GitHub' : 'Bấm "🔑 Kết nối GitHub để lưu" để phần sửa được lưu lên kho GitHub')
@@ -219,7 +233,7 @@
     ['bB', 'bI', 'bUndo'].forEach((id) => $(id).disabled = !on);
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
     if (on) { page.focus(); say('Đang sửa – thay đổi tự lưu. Ctrl + bấm trích dẫn để mở nguồn.'); }
-    else { if (autoLink()) say('Đã gắn liên kết cho trích dẫn bạn gõ thêm'); save(); }
+    else { if (autoLink()) say('Đã gắn liên kết cho trích dẫn bạn gõ thêm'); refreshLists(); save(); }
   }
   async function save() {
     clearTimeout(timer);
